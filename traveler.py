@@ -2,89 +2,70 @@
 # @class = AP CSA "Learning API with Python!"
 # Class of 2025
 
-import requests # this library is not available in codeHS
+import requests
+# this library is not available in codeHS
 import sys
 
-def get_flights(access_key, dep_iata, arr_iata):
-    """Fetch flight data from Aviationstack API.
-	https://aviationstack.com/ for singup and documentation
-	"""
-	
-    
-    # Only realtime data works with the free tier (no flight_date param)
+def getNutritionFacts(food):
+    print("\nGetting nutrition facts for " + food + "...\n")
     api_url = (
-        f"http://api.aviationstack.com/v1/flights"
-        f"?access_key={access_key}"
-        f"&dep_iata={dep_iata}"
-        f"&arr_iata={arr_iata}"
+        f"https://world.openfoodfacts.net/cgi/search.pl"
+        f"?search_terms={food}"
+        f"&search_simple=1&action=process&json=1&lc=en"
+        f"&fields=product_name,nutriments,serving_size"
     )
-
-    response = requests.get(api_url)
-    response.raise_for_status()  # Raises error for bad status codes (like 403)
-    return response.json()
-
-
-def display_flights(data):
-    """Parse and display flight information."""
     
-    flights = data.get("data", [])
+    response = requests.get(api_url)
+    response.raise_for_status()
+    datta = response.json()
+    products = datta.get("products", [])
+    index = 0
 
-    if not flights:
-        print("No flights found for the selected route.")
-        return
+    if len(products) == 0:
+        print("Sorry, we couldn't find any products matching " + food + ". Please try again with a different food item.")
+        sys.exit()
 
-    for i, flight in enumerate(flights, start=1):
-        airline      = flight.get("airline", {}).get("name", "Unknown")
-        departure    = flight.get("departure", {})
-        arrival      = flight.get("arrival", {})
-        
-        dep_airport  = departure.get("airport", "Unknown")
-        dep_time     = departure.get("scheduled", "N/A")
-        arr_airport  = arrival.get("airport", "Unknown")
-        arr_time     = arrival.get("scheduled", "N/A")
-        status       = flight.get("flight_status", "N/A")
-
-        print(f"Flight {i}")
-        print(f"  Airline:           {airline}")
-        print(f"  Departure Airport: {dep_airport}")
-        print(f"  Departure Time:    {dep_time}")
-        print(f"  Arrival Airport:   {arr_airport}")
-        print(f"  Arrival Time:      {arr_time}")
-        print(f"  Status:            {status}")
-        print("  ---------------------------")
-
-
-def main():
-    print(f"Python version: {sys.version}")
-
-    # --- Configuration ---
-    ACCESS_KEY = "ADD_YOUR_KEY_HERE"  # Replace with your key
-    DEP_IATA   = "JFK"  # Departure airport code
-    ARR_IATA   = "ISB"  # Arrival airport code
-
-    try:
-        data = get_flights(ACCESS_KEY, DEP_IATA, ARR_IATA)
-        display_flights(data)
-    except requests.exceptions.HTTPError as e:
-        print(f"HTTP Error: {e}")
-    except requests.exceptions.ConnectionError:
-        print("Error: Could not connect to the API. Check your internet connection.")
-    except Exception as e:
-        print(f"Error: {e}")
-
-
-# Python starts the program here.
-# It says: "If you're running THIS file (not importing it), then run main()."
-
-if __name__ == "__main__":
-    main()
-'''
-# further development ideas: AP CSP 2027
-# - Add user input for airport codes and date
-# - Handle pagination if there are many flights 
-
----
-
-### `requirements.txt`
-```'''
-#requests==2.31.0
+    while index < len(products):
+        print("Closest product found: " + str(products[index].get("product_name")))
+        print("------------------------" + "-" * len(str(products[index].get("product_name"))))
+        if products[index].get("nutriments") is None:
+            print("Sorry, we couldn't find any nutritional information for " + str(products[index].get("product_name")) + ".\nSearching next product...")
+            index += 1
+            continue
+        if products[index].get("serving_size") is not None:
+            try:
+                print(str(products[index].get("product_name")) + " has a serving size of " + str(products[index].get("serving_size")) + ".")
+                print(
+                    "It has " +  str(round(products[index].get("nutriments", {}).get("energy-kcal_serving"), 1)) + " kcal per serving" + 
+                    " as well as " + str(round(products[index].get("nutriments", {}).get("sugars_serving"), 1)) + " grams of sugar per serving."
+                )
+            except TypeError:
+                print("Sorry, we couldn't find the sugar or energy information for " + str(products[index].get("product_name")) + ".")
+        else:
+            print("Sorry, we couldn't find the serving size for " + food + ".")
+            try:
+                if str(products[index].get("nutriments", {}).get("energy_unit")) == "kJ":
+                    print(
+                    "It has " +  str(round(products[index].get("nutriments", {}).get("energy_100g") / 4.184, 1)) + " kcal per 100g" + 
+                    " as well as " + str(round(products[index].get("nutriments", {}).get("sugars_100g"), 1)) + " grams of sugar per 100g."
+                    )
+                else:
+                    print(
+                        "It has " +  str(round(products[index].get("nutriments", {}).get("energy_100g"), 1)) + " " + str(products[index].get("nutriments", {}).get("energy_unit")) + " per 100g" + 
+                        " as well as " + str(round(products[index].get("nutriments", {}).get("sugars_100g"), 1)) + " grams of sugar per 100g."
+                    )
+            except TypeError:
+                print("Sorry, we couldn't find the sugar or energy information for " + str(products[index].get("product_name")) + ".")
+        userOpinion = input("Would you like to search the next product matching " + food + "? (yes/no) ")
+        if userOpinion.lower() == "no":
+            print("Okay, stopping search for " + food + ".")
+            break
+        else:
+            index += 1
+            if index < len(products):
+                print("\nSearching next product...\n")
+            else:
+                print("\nNo more products found matching " + food + ". Stopping search.")
+            continue
+    
+getNutritionFacts(input("What food would you like to get the sugar and calorie content for? "))

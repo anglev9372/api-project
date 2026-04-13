@@ -5,9 +5,11 @@
 import requests
 # this library is not available in codeHS
 import sys
+import numpy as np
+import pandas as pd
 
 def getNutritionFacts(food):
-    print("\nGetting nutrition facts for " + food + "...\n")
+    print("\nGetting nutrition facts for " + food + "...")
     api_url = (
         f"https://world.openfoodfacts.net/cgi/search.pl"
         f"?search_terms={food}"
@@ -24,23 +26,29 @@ def getNutritionFacts(food):
     if len(products) == 0:
         print("Sorry, we couldn't find any products matching " + food + ". Please try again with a different food item.")
         sys.exit()
-
+    blankFrame = pd.DataFrame(ignore_index=True)
     while index < len(products):
-        print("Closest product found: " + str(products[index].get("product_name")))
-        print("------------------------" + "-" * len(str(products[index].get("product_name"))))
+        name = products[index].get("product_name")
+        if len(products) > 5:
+            for i in range(5):
+                curName = products[i ].get("product_name")
+                if products[i].get("product_name") is not None:
+                    blankFrame = blankFrame.append({"{products[i].get("product_name")}", ignore_index=True)
+        print("\nClosest product found: " + name)
+        print("------------------------" + "-" * len(name))
         if products[index].get("nutriments") is None:
-            print("Sorry, we couldn't find any nutritional information for " + str(products[index].get("product_name")) + ".\nSearching next product...")
+            print("Sorry, we couldn't find any nutritional information for " + name + ".\nSearching next product...")
             index += 1
             continue
         if products[index].get("serving_size") is not None:
             try:
-                print(str(products[index].get("product_name")) + " has a serving size of " + str(products[index].get("serving_size")) + ".")
+                print(name + " has a serving size of " + str(products[index].get("serving_size")) + ".")
                 print(
                     "It has " +  str(round(products[index].get("nutriments", {}).get("energy-kcal_serving"), 1)) + " kcal per serving" + 
                     " as well as " + str(round(products[index].get("nutriments", {}).get("sugars_serving"), 1)) + " grams of sugar per serving."
                 )
             except TypeError:
-                print("Sorry, we couldn't find the sugar or energy information for " + str(products[index].get("product_name")) + ".")
+                print("Sorry, we couldn't find the sugar or energy information for " + name + ".")
         else:
             print("Sorry, we couldn't find the serving size for " + food + ".")
             try:
@@ -55,7 +63,7 @@ def getNutritionFacts(food):
                         " as well as " + str(round(products[index].get("nutriments", {}).get("sugars_100g"), 1)) + " grams of sugar per 100g."
                     )
             except TypeError:
-                print("Sorry, we couldn't find the sugar or energy information for " + str(products[index].get("product_name")) + ".")
+                print("Sorry, we couldn't find the sugar or energy information for " + name + ".")
         userOpinion = input("Would you like to search the next product matching " + food + "? (yes/no) ")
         if userOpinion.lower() == "no":
             print("Okay, stopping search for " + food + ".")
